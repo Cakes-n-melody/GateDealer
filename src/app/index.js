@@ -1,50 +1,325 @@
-const now = new Date();
+import { useEffect, useState } from 'react';
+import {
+  Alert,
+  Modal,
+  StyleSheet,
+  Text,
+  TextInput,
+  TouchableOpacity,
+  View,
+} from 'react-native';
+import HeatMap from '../engines/heatmap';
+import { generateMathToll } from '../engines/mathEngine';
+import {
+  activities,
+  blocks,
+  dealActivityCard,
+  getCurrentMinutes,
+  getGapStatus,
+} from '../engines/scheduleEngine';
+import {
+  getDailySession,
+  saveDailySession,
+  updateHeatmapHistory,
+} from '../storage/storageHandler';
 
-function getGapStatus(currentMinutes, blocks, skippedSchoolToday) {
-  for (const block of blocks) {
-    if (block.canSkip === true && skippedSchoolToday) {
-      continue;
+export default function Home() {
+  const todayStr = new Date().toDateString();
+
+  const [session, setSession] = useState({
+    date: todayStr,
+    skippedSchool: false,
+    scrollTollTier: 1,
+    cardsCompleted: 0,
+    tollsPaid: 0,
+  });
+  const [currentCard, setCurrentCard] = useState(null);
+  const [activePuzzle, setActivePuzzle] = useState(null);
+  const [userAnswer, setUserAnswer] = useState('');
+  const [heatmapHistory, setHeatmapHistory] = useState({});
+
+  const gapStatus = getGapStatus(
+    getCurrentMinutes(),
+    blocks,
+    session.skippedSchool,
+  );
+
+  useEffect(() => {
+    async function load() {
+      const dailySession = await getDailySession();
+      const history = await updateHeatmapHistory();
+      setHeatmapHistory(history);
+      setSession(dailySession);
+    }
+
+    load();
+  }, []);
+
+  function handleSelectEnergy(energyLevel) {
+    let dealtCard = dealActivityCard(
+      gapStatus.minutesLeft,
+      energyLevel,
+      activities,
+    );
+
+    setCurrentCard(dealtCard);
+  }
+
+  async function handleSubmitMathToll() {
+    if (
+      userAnswer.trim() !== '' &&
+      Number(userAnswer) === Number(activePuzzle.answer)
+    ) {
+      const updatedSession = { ...session };
+      updatedSession.scrollTollTier += 1;
+      updatedSession.tollsPaid += 1;
+      setSession(updatedSession);
+      await saveDailySession(updatedSession);
+      await updateHeatmapHistory('TOLL');
+      setActivePuzzle(null);
+      setUserAnswer('');
+      setCurrentCard(null);
     } else {
-      if (currentMinutes < block.startMinutes) {
-        return {
-          status: 'FREE',
-          minutesLeft: block.startMinutes - currentMinutes,
-          nextEvent: block.name,
-        };
-      } else if (currentMinutes < block.endMinutes) {
-        return {
-          status: 'OCCUPIED',
-          minutesLeft: block.endMinutes - currentMinutes,
-          currentEvent: block.name,
-        };
-      }
+      Alert.alert('Try again!');
+      setUserAnswer('');
     }
   }
-  return {
-    status: 'FREE',
-    minutesLeft: 1440 - currentMinutes,
-    nextEvent: 'BEDTIME',
-  };
+
+  async function handleRejectCard() {
+    const puzzle = generateMathToll(session.scrollTollTier);
+    setActivePuzzle(puzzle);
+
+    const updateHistory = await updateHeatmapHistory('TOLL');
+    setHeatmapHistory(updateHistory);
+  }
+
+  async function handleCompleteCard() {
+    const updatedSession = { ...session };
+    updatedSession.cardsCompleted += 1;
+    setSession(updatedSession);
+    await saveDailySession(updatedSession);
+    const updateHistory = await updateHeatmapHistory('COMPLETED');
+    setHeatmapHistory(updateHistory);
+    setCurrentCard(null);
+  }
+
+  async function toggleSkipSchool() {
+    const updatedSession = { ...session };
+    updatedSession.skippedSchool = !updatedSession.skippedSchool;
+    setSession(updatedSession);
+    await saveDailySession(updatedSession);
+  }
+
+  return (
+    <View style={styles.container}>
+      <View style={styles.banner}>
+        <Text style={styles.statusLabel}>{gapStatus.status}</Text>
+        <Text style={styles.minutesText}>
+          {gapStatus.minutesLeft} mins left (
+          {gapStatus.nextEvent || gapStatus.currentEvent})
+        </Text>
+        <TouchableOpacity style={styles.skipBtn} onPress={toggleSkipSchool}>
+          <Text style={styles.skipBtnText}>
+            Skipped School Today: {session.skippedSchool ? 'YES' : 'NO'}
+          </Text>
+        </TouchableOpacity>
+      </View>
+
+      <Text style={styles.scoreText}>
+        Cards Done: {session.cardsCompleted} | Scroll Tolls Paid:{' '}
+        {session.tollsPaid} (Tier {session.scrollTollTier})
+      </Text>
+
+      <Text style={styles.sectionTitle}>Tap Your Current Energy:</Text>
+      <View style={styles.row}>
+        {['FRIED', 'OKAY', 'SHARP'].map((level) => (
+          <TouchableOpacity
+            key={level}
+            style={styles.energyBtn}
+            onPress={() => handleSelectEnergy(level)}
+          >
+            <Text style={styles.energyBtnText}>{level}</Text>
+          </TouchableOpacity>
+        ))}
+      </View>
+
+      {currentCard && (
+        <View style={styles.card}>
+          <Text style={styles.cardTitle}>{currentCard.title}</Text>
+          <Text style={styles.cardMeta}>
+            Minimum Time: {currentCard.minTime} mins
+          </Text>
+
+          <TouchableOpacity
+            style={styles.completeBtn}
+            onPress={handleCompleteCard}
+          >
+            <Text style={styles.btnText}>Done! Log Activity</Text>
+          </TouchableOpacity>
+
+          <TouchableOpacity style={styles.rejectBtn} onPress={handleRejectCard}>
+            <Text style={styles.btnText}>
+              Reject & Scroll (Pay Tier {session.scrollTollTier} Math Toll)
+            </Text>
+          </TouchableOpacity>
+        </View>
+      )}
+
+      <HeatMap history={heatmapHistory || {}} />
+
+      <Modal
+        visible={activePuzzle !== null}
+        animationType='slide'
+        transparent={true}
+      >
+        <View style={styles.modalOverlay}>
+          <View style={styles.modalBox}>
+            <Text style={styles.modalCategory}>
+              {activePuzzle?.category} (Tier {session.scrollTollTier})
+            </Text>
+            <Text style={styles.modalQuestion}>{activePuzzle?.question}</Text>
+
+            <TextInput
+              style={styles.input}
+              placeholder='Enter answer...'
+              placeholderTextColor='#888'
+              keyboardType='numeric'
+              value={userAnswer}
+              onChangeText={setUserAnswer}
+            />
+
+            <TouchableOpacity
+              style={styles.submitBtn}
+              onPress={handleSubmitMathToll}
+            >
+              <Text style={styles.btnText}>Unlock Scroll Break</Text>
+            </TouchableOpacity>
+
+            <TouchableOpacity
+              style={styles.cancelBtn}
+              onPress={() => {
+                setActivePuzzle(null);
+                setUserAnswer('');
+              }}
+            >
+              <Text style={styles.skipBtnText}>Back to Activity Card</Text>
+            </TouchableOpacity>
+          </View>
+        </View>
+      </Modal>
+    </View>
+  );
 }
 
-/*const blocks = {
-  school: { name: 'school', startMinutes: 480, endMinutes: 720, canSkip: true },
-  coaching: {
-    name: 'coaching',
-    startMinutes: 960,
-    endMinutes: 1320,
-    canSkip: false,
+const styles = StyleSheet.create({
+  container: {
+    flex: 1,
+    backgroundColor: '#121212',
+    padding: 20,
+    justifyContent: 'center',
   },
-};
-
-const currentMinutes = now.getHours() * 60 + now.getMinutes();
-const skippedSchoolToday = false;
-
-const gapStatus = getGapStatus(
-  currentMinutes,
-  Object.values(blocks),
-  skippedSchoolToday,
-);
-
-console.log(gapStatus);
-*/
+  banner: {
+    backgroundColor: '#1E1E1E',
+    padding: 16,
+    borderRadius: 12,
+    marginBottom: 16,
+  },
+  statusLabel: { color: '#4CAF50', fontSize: 14, fontWeight: 'bold' },
+  minutesText: {
+    color: '#FFFFFF',
+    fontSize: 22,
+    fontWeight: 'bold',
+    marginVertical: 6,
+  },
+  skipBtn: {
+    backgroundColor: '#2C2C2C',
+    padding: 10,
+    borderRadius: 8,
+    marginTop: 8,
+    alignItems: 'center',
+  },
+  skipBtnText: { color: '#CCCCCC', fontSize: 14 },
+  scoreText: {
+    color: '#AAAAAA',
+    textAlign: 'center',
+    marginBottom: 20,
+    fontSize: 14,
+  },
+  sectionTitle: {
+    color: '#FFFFFF',
+    fontSize: 16,
+    marginBottom: 10,
+    fontWeight: '600',
+  },
+  row: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    marginBottom: 24,
+  },
+  energyBtn: {
+    flex: 1,
+    backgroundColor: '#2A2A2A',
+    padding: 14,
+    marginHorizontal: 4,
+    borderRadius: 10,
+    alignItems: 'center',
+  },
+  energyBtnText: { color: '#FFFFFF', fontWeight: 'bold' },
+  card: { backgroundColor: '#1E293B', padding: 20, borderRadius: 14 },
+  cardTitle: {
+    color: '#FFFFFF',
+    fontSize: 20,
+    fontWeight: 'bold',
+    marginBottom: 6,
+  },
+  cardMeta: { color: '#94A3B8', fontSize: 14, marginBottom: 16 },
+  completeBtn: {
+    backgroundColor: '#16A34A',
+    padding: 14,
+    borderRadius: 10,
+    alignItems: 'center',
+    marginBottom: 10,
+  },
+  rejectBtn: {
+    backgroundColor: '#DC2626',
+    padding: 14,
+    borderRadius: 10,
+    alignItems: 'center',
+  },
+  btnText: { color: '#FFFFFF', fontWeight: 'bold', fontSize: 15 },
+  modalOverlay: {
+    flex: 1,
+    backgroundColor: 'rgba(0,0,0,0.85)',
+    justifyContent: 'center',
+    padding: 20,
+  },
+  modalBox: { backgroundColor: '#1E1E1E', padding: 24, borderRadius: 16 },
+  modalCategory: {
+    color: '#F59E0B',
+    fontWeight: 'bold',
+    fontSize: 14,
+    marginBottom: 8,
+  },
+  modalQuestion: {
+    color: '#FFFFFF',
+    fontSize: 18,
+    marginBottom: 16,
+    lineHeight: 26,
+  },
+  input: {
+    backgroundColor: '#2C2C2C',
+    color: '#FFFFFF',
+    padding: 14,
+    borderRadius: 10,
+    fontSize: 18,
+    marginBottom: 16,
+  },
+  submitBtn: {
+    backgroundColor: '#2563EB',
+    padding: 14,
+    borderRadius: 10,
+    alignItems: 'center',
+    marginBottom: 10,
+  },
+  cancelBtn: { padding: 10, alignItems: 'center' },
+});
