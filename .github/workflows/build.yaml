@@ -20,15 +20,37 @@ jobs:
           distribution: 'temurin'
           java-version: '17'
 
-      - name: 🚀 Setup Expo & EAS
+      - name: 🚀 Setup EAS
         uses: expo/expo-github-action@v8
         with:
-          expo-version: latest
           eas-version: latest
           token: ${{ secrets.EXPO_TOKEN }}
 
       - name: 📦 Install Dependencies
         run: npm install --legacy-peer-deps
+
+      - name: ⚙️ Ensure android.package and eas.json APK config exist
+        run: |
+          node -e '
+            const fs = require("fs");
+            const appJson = JSON.parse(fs.readFileSync("app.json", "utf8"));
+            appJson.expo = appJson.expo || {};
+            appJson.expo.android = appJson.expo.android || {};
+            if (!appJson.expo.android.package) {
+              appJson.expo.android.package = "com.gatedealer.app";
+            }
+            fs.writeFileSync("app.json", JSON.stringify(appJson, null, 2));
+
+            const easJson = {
+              cli: { version: ">= 12.0.0" },
+              build: {
+                preview: {
+                  android: { buildType: "apk" }
+                }
+              }
+            };
+            fs.writeFileSync("eas.json", JSON.stringify(easJson, null, 2));
+          '
 
       - name: 🛠️ Build App (No Expo Queue!)
         env:

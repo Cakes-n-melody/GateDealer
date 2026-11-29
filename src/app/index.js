@@ -1,3 +1,4 @@
+import { requireNativeModule } from 'expo';
 import { useEffect, useState } from 'react';
 import {
   Alert,
@@ -23,6 +24,16 @@ import {
   updateHeatmapHistory,
 } from '../storage/storageHandler';
 
+const Proofgate = requireNativeModule('Proofgate');
+
+export function syncPassExpiryToNative(expiryMs) {
+  Proofgate.setPassExpiry(expiryMs);
+}
+
+export function openInterceptorSettings() {
+  Proofgate.openAccessibilitySettings();
+}
+
 export default function Home() {
   const todayStr = new Date().toDateString();
 
@@ -32,11 +43,13 @@ export default function Home() {
     scrollTollTier: 1,
     cardsCompleted: 0,
     tollsPaid: 0,
+    scrollPassExpiry: 0,
   });
   const [currentCard, setCurrentCard] = useState(null);
   const [activePuzzle, setActivePuzzle] = useState(null);
   const [userAnswer, setUserAnswer] = useState('');
   const [heatmapHistory, setHeatmapHistory] = useState({});
+  const [passSecondsLeft, setPassSecondsLeft] = useState('');
 
   const gapStatus = getGapStatus(
     getCurrentMinutes(),
@@ -63,6 +76,25 @@ export default function Home() {
     load();
   }, []);
 
+  useEffect(() => {
+    async function loadPassSeconds() {
+      const passSeconds = getRemainingPassSeconds(session.scrollPassExpiry);
+      if (passSeconds <= 0) {
+        setPassSecondsLeft('');
+        return;
+      }
+      const mins = Math.floor(passSeconds / 60);
+      const seconds = (passSeconds % 60).toString().padStart(2, '0');
+      setPassSecondsLeft(`${mins}:${seconds}`);
+    }
+
+    loadPassSeconds();
+
+    const timer = setInterval(loadPassSeconds, 1000);
+
+    return () => clearInterval(timer);
+  }, [session.scrollPassExpiry]);
+
   function handleSelectEnergy(energyLevel) {
     let dealtCard = dealActivityCard(
       gapStatus.minutesLeft,
@@ -81,6 +113,8 @@ export default function Home() {
       const updatedSession = { ...session };
       updatedSession.scrollTollTier += 1;
       updatedSession.tollsPaid += 1;
+      updatedSession.scrollPassExpiry = Date.now() + 15 * 60 * 1000;
+      syncPassExpiryToNative(updatedSession.scrollPassExpiry);
       setSession(updatedSession);
       await saveDailySession(updatedSession);
       await updateHeatmapHistory('TOLL');
@@ -96,9 +130,6 @@ export default function Home() {
   async function handleRejectCard() {
     const puzzle = generateMathToll(session.scrollTollTier);
     setActivePuzzle(puzzle);
-
-    const updateHistory = await updateHeatmapHistory('TOLL');
-    setHeatmapHistory(updateHistory);
   }
 
   async function handleCompleteCard() {
@@ -118,9 +149,28 @@ export default function Home() {
     await saveDailySession(updatedSession);
   }
 
+  function getRemainingPassSeconds(expiryTimeStamp) {
+    if (!expiryTimeStamp) return 0;
+    let diff = expiryTimeStamp - Date.now();
+    return Math.max(0, Math.floor(diff / 1000));
+  }
+
   return (
     <View style={styles.container}>
       <View style={styles.banner}>
+        {passSecondsLeft !== '' && (
+          <Text
+            style={{
+              color: '#F59E0B',
+              fontWeight: 'bold',
+              marginTop: 8,
+              marginBottom: 8,
+            }}
+          >
+            Scroll Pass Active: {passSecondsLeft} remaining
+          </Text>
+        )}
+
         <Text style={styles.statusLabel}>{gapStatus.status}</Text>
         <Text style={styles.minutesText}>
           {gapStatus.minutesLeft} mins left (
