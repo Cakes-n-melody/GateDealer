@@ -1,3 +1,4 @@
+import { requireNativeModule } from 'expo';
 import { useEffect, useState } from 'react';
 import {
   Alert,
@@ -17,12 +18,17 @@ import {
   getCurrentMinutes,
   getGapStatus,
 } from '../engines/scheduleEngine';
-import { syncPassExpiryToNative } from '../modules/gate-interceptor';
 import {
   getDailySession,
   saveDailySession,
   updateHeatmapHistory,
 } from '../storage/storageHandler';
+
+const Proofgate = requireNativeModule('Proofgate');
+
+function syncPassExpiryToNative(expiryMs) {
+  Proofgate.setPassExpiry(expiryMs);
+}
 
 export default function Home() {
   const todayStr = new Date().toDateString();

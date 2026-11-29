@@ -1,4 +1,4 @@
-package expo.modules.gateinterceptor
+package expo.modules.proofgate
 
 import android.accessibilityservice.AccessibilityService
 import android.content.Context
@@ -21,8 +21,8 @@ class GateAccessibilityService : AccessibilityService() {
     val currentPackage = event.packageName?.toString() ?: return
 
     if (blockedPackages.contains(currentPackage)) {
-      val prefs = getSharedPreferences("GatePrefs", Context.MODE_PRIVATE)
-      val expiry = prefs.getLong("scrollPassExpiry", 0L)
+      val prefs = getSharedPreferences("ProofgatePrefs", Context.MODE_PRIVATE)
+      val expiry = prefs.getLong("expiry_ms", 0L)
       val now = System.currentTimeMillis()
 
       if (now > expiry) {

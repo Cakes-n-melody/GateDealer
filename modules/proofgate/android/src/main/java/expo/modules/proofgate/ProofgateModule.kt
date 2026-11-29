@@ -11,7 +11,7 @@ class ProofgateModule : Module() {
     Name("Proofgate")
 
     Function("setPassExpiry") { expiryMs: Double ->
-      val ctx = appContext.reactContext
+      val ctx = appContext.reactContext?.applicationContext
       if (ctx != null) {
         val prefs = ctx.getSharedPreferences("ProofgatePrefs", Context.MODE_PRIVATE)
         prefs.edit().putLong("expiry_ms", expiryMs.toLong()).commit()
@@ -20,7 +20,7 @@ class ProofgateModule : Module() {
     }
 
     Function("setExpiry") { expiryMs: Double ->
-      val ctx = appContext.reactContext
+      val ctx = appContext.reactContext?.applicationContext
       if (ctx != null) {
         val prefs = ctx.getSharedPreferences("ProofgatePrefs", Context.MODE_PRIVATE)
         prefs.edit().putLong("expiry_ms", expiryMs.toLong()).commit()
@@ -49,8 +49,8 @@ class ProofgateModule : Module() {
     }
 
     Function("consumeInterceptionFlag") {
-      val context = appContext.reactContext ?: return@Function false
-      val prefs = context.getSharedPreferences("GatePrefs", Context.MODE_PRIVATE)
+      val ctx = appContext.reactContext?.applicationContext ?: return@Function false
+      val prefs = ctx.getSharedPreferences("ProofgatePrefs", Context.MODE_PRIVATE)
       val flagged = prefs.getBoolean("wasIntercepted", false)
       if (flagged) {
         prefs.edit().putBoolean("wasIntercepted", false).commit()
