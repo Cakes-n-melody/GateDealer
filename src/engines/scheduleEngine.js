@@ -8,7 +8,13 @@ export let blocks = [
   {
     name: 'COACHING',
     startMinutes: new Date().toDateString().startsWith('Sun') ? 480 : 960,
-    endMinutes: new Date().toDateString().startsWith('Sun') ? 600 : 1320,
+    endMinutes: new Date().toDateString().startsWith('Sun')
+      ? 600
+      : new Date().toDateString().startsWith('Mon') ||
+          new Date().toDateString().startsWith('Wed') ||
+          new Date().toDateString().startsWith('Fri')
+        ? 1320
+        : 1080,
     canSkip: false,
   },
 ];

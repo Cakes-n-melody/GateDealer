@@ -50,7 +50,7 @@ export default function Home() {
       const history = await updateHeatmapHistory();
 
       if (new Date().toDateString().startsWith('Sun')) {
-        const updateSession = { ...session };
+        const updateSession = { ...dailySession };
         updateSession.skippedSchool = true;
         setSession(updateSession);
       } else {
