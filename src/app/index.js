@@ -2,6 +2,7 @@ import { requireNativeModule } from 'expo';
 import { useEffect, useState } from 'react';
 import {
   Alert,
+  AppState,
   Modal,
   StyleSheet,
   Text,
@@ -46,6 +47,7 @@ export default function Home() {
   const [userAnswer, setUserAnswer] = useState('');
   const [heatmapHistory, setHeatmapHistory] = useState({});
   const [passSecondsLeft, setPassSecondsLeft] = useState('');
+  const [appState, setAppState] = useState(AppState.currentState);
 
   const gapStatus = getGapStatus(
     getCurrentMinutes(),
@@ -57,6 +59,10 @@ export default function Home() {
     async function load() {
       const dailySession = await getDailySession();
       const history = await updateHeatmapHistory();
+
+      if (Proofgate.consumeInterceptionFlag()) {
+        setActivePuzzle(generateMathToll(currentTier));
+      }
 
       syncPassExpiryToNative(dailySession.scrollPassExpiry || 0);
 
@@ -72,6 +78,22 @@ export default function Home() {
     }
 
     load();
+
+    const subscription = AppState.addEventListener(
+      'change',
+      async (nextAppState) => {
+        if (nextAppState === 'active') {
+          if (Proofgate.consumeInterceptionFlag()) {
+            const latestSession = await getDailySession();
+            setActivePuzzle(
+              generateMathToll(latestSession.scrollTollTier || 1),
+            );
+          }
+        }
+      },
+    );
+
+    return () => subscription.remove();
   }, []);
 
   useEffect(() => {
