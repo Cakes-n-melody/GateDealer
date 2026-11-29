@@ -30,6 +30,7 @@ class GateAccessibilityService : AccessibilityService() {
         launchIntent?.apply {
           addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP)
           putExtra("INTERCEPTED_APP", currentPackage)
+          prefs.edit().putBoolean("wasIntercepted", true).apply()
           startActivity(this)
         }
       }

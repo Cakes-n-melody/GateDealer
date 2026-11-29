@@ -1,4 +1,3 @@
-import { requireNativeModule } from 'expo';
 import { useEffect, useState } from 'react';
 import {
   Alert,
@@ -18,21 +17,12 @@ import {
   getCurrentMinutes,
   getGapStatus,
 } from '../engines/scheduleEngine';
+import { syncPassExpiryToNative } from '../modules/gate-interceptor';
 import {
   getDailySession,
   saveDailySession,
   updateHeatmapHistory,
 } from '../storage/storageHandler';
-
-const Proofgate = requireNativeModule('Proofgate');
-
-export function syncPassExpiryToNative(expiryMs) {
-  Proofgate.setPassExpiry(expiryMs);
-}
-
-export function openInterceptorSettings() {
-  Proofgate.openAccessibilitySettings();
-}
 
 export default function Home() {
   const todayStr = new Date().toDateString();
@@ -61,6 +51,8 @@ export default function Home() {
     async function load() {
       const dailySession = await getDailySession();
       const history = await updateHeatmapHistory();
+
+      syncPassExpiryToNative(dailySession.scrollPassExpiry || 0);
 
       if (new Date().toDateString().startsWith('Sun')) {
         const updateSession = { ...dailySession };
@@ -117,7 +109,8 @@ export default function Home() {
       syncPassExpiryToNative(updatedSession.scrollPassExpiry);
       setSession(updatedSession);
       await saveDailySession(updatedSession);
-      await updateHeatmapHistory('TOLL');
+      const updateHeatmap = await updateHeatmapHistory('TOLL');
+      setHeatmapHistory(updateHeatmap);
       setActivePuzzle(null);
       setUserAnswer('');
       setCurrentCard(null);
