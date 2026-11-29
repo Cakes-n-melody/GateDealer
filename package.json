@@ -30,8 +30,30 @@
     "react-native-worklets": "0.13.0"
   },
   "devDependencies": {
+    "@babel/plugin-transform-react-jsx-self": "^7.29.7",
+    "@babel/plugin-transform-react-jsx-source": "^7.29.7",
+    "@babel/plugin-transform-regenerator": "^7.29.16",
+    "@react-native/babel-preset": "^0.88.1",
+    "@react-native/metro-babel-transformer": "^0.88.1",
+    "@react-native/metro-config": "^0.88.1",
     "@types/react": "~19.3.0",
-    "typescript": "~6.0.3"
+    "flow-estree": "^0.336.0",
+    "flow-parser": "^0.336.0",
+    "metro": "^0.87.3",
+    "metro-babel-transformer": "^0.87.3",
+    "metro-cache": "^0.87.3",
+    "metro-cache-key": "^0.87.3",
+    "metro-config": "^0.87.3",
+    "metro-core": "^0.87.3",
+    "metro-file-map": "^0.87.3",
+    "metro-minify-terser": "^0.87.3",
+    "metro-resolver": "^0.87.3",
+    "metro-source-map": "^0.87.3",
+    "metro-symbolicate": "^0.87.3",
+    "metro-transform-plugins": "^0.87.3",
+    "metro-transform-worker": "^0.87.3",
+    "ob1": "^0.87.3",
+    "typescript": "^5.9.3"
   },
   "scripts": {
     "start": "expo start",
@@ -41,5 +63,9 @@
     "web": "expo start --web",
     "lint": "expo lint"
   },
-  "private": true
+  "private": true,
+  "allowScripts": {
+    "dtrace-provider@0.8.8": true,
+    "protobufjs@7.6.6": true
+  }
 }
