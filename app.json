@@ -1,7 +1,7 @@
 {
   "expo": {
     "name": "GateDealer",
-    "slug": "GateDealer",
+    "slug": "gatedealer",
     "version": "1.0.0",
     "orientation": "portrait",
     "icon": "./assets/images/icon.png",
@@ -37,6 +37,17 @@
     "experiments": {
       "typedRoutes": true,
       "reactCompiler": true
-    }
+    },
+    "extra": {
+      "router": {
+        "asyncRoutes": {
+          "web": true
+        }
+      },
+      "eas": {
+        "projectId": "7f061463-426f-4c14-a958-c56271799b84"
+      }
+    },
+    "owner": "realcakesnmelody"
   }
 }
