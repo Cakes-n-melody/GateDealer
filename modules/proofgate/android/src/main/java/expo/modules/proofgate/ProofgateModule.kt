@@ -10,13 +10,13 @@ class ProofgateModule : Module() {
     Name("Proofgate")
 
     Function("setPassExpiry") { expiryMs: Double =>
-      val context = appContext.readContext ?: return@Function
+      val context = appContext.reactContext ?: return@Function
       val prefs = context.getSharedPreferences("GatePrefs", context.MODE_PRIVATE)      
       prefs.edit().putLong("scrollPassExpiry",expiryMs.toLong()).apply()
     }
 
     Function("openAccessibilitySettings") {
-      val context = appContext.readContext ?; return@Function
+      val context = appContext.reactContext ?; return@Function
       val intent = Intent(Settings.ACTION_ACCESSIBILITY_SETTINGS).apply {
         flags = Intent.FLAG_ACTIVITY_NEW_TASK
       }
