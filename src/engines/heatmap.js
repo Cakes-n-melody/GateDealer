@@ -30,11 +30,11 @@ export default function HeatMap({ history }) {
     }
   }
 
-  const pastDates = getPastDateStrings(14);
+  const pastDates = getPastDateStrings(28);
 
   return (
     <View style={styles.wrapper}>
-      <Text style={styles.title}>Last 14 Days (Cards vs. Scroll Tolls)</Text>
+      <Text style={styles.title}>Last 28 Days (Cards vs. Scroll Tolls)</Text>
       <View style={styles.grid}>
         {pastDates.map((dateStr) => (
           <View

@@ -48,8 +48,16 @@ export default function Home() {
     async function load() {
       const dailySession = await getDailySession();
       const history = await updateHeatmapHistory();
+
+      if (new Date().toDateString().startsWith('Sun')) {
+        const updateSession = { ...session };
+        updateSession.skippedSchool = true;
+        setSession(updateSession);
+      } else {
+        setSession(dailySession);
+      }
+
       setHeatmapHistory(history);
-      setSession(dailySession);
     }
 
     load();
@@ -181,7 +189,7 @@ export default function Home() {
 
             <TextInput
               style={styles.input}
-              placeholder='Enter answer...'
+              placeholder='Enter answer (round figures only)...'
               placeholderTextColor='#888'
               keyboardType='numeric'
               value={userAnswer}
