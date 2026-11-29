@@ -1,7 +1,7 @@
 <manifest xmlns:android="http://schemas.android.com/apk/res/android">
   <application>
     <service
-      android:name="expo.modules.gateinterceptor.GateAccessibilityService"
+      android:name="expo.modules.proofgate.GateAccessibilityService"
       android:exported="true"
       android:label="GateDealer Scroll Interceptor"
       android:permission="android.permission.BIND_ACCESSIBILITY_SERVICE">
