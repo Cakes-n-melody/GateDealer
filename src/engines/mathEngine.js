@@ -37,6 +37,30 @@ export function generateMathToll(tier) {
     return b;
   }
 
+  function countArrangements(str, targetChar) {
+    const factorial = (n) => (n <= 1 ? 1 : n * factorial(n - 1));
+
+    const counts = {};
+    for (const char of str) {
+      counts[char] = (counts[char] || 0) + 1;
+    }
+
+    const N = str.length;
+    const k = counts[targetChar] || 0;
+    if (k === 0) return 0;
+
+    let numerator = factorial(N - k + 1);
+
+    let denominator = 1;
+    for (const [char, count] of Object.entries(counts)) {
+      if (char !== targetChar) {
+        denominator *= factorial(count);
+      }
+    }
+
+    return numerator / denominator;
+  }
+
   const categories = [
     'Modular Arithmetic',
     'Combinatorics',
@@ -95,7 +119,7 @@ export function generateMathToll(tier) {
       return {
         category: category,
         question: `If you have a string ${string}, In how many ways can you arrange all the letters of the string making sure that all ${string.charAt(randomInt(0, string.length - 1))} are always together?`,
-        answer: factorial(string.length - ran) * factorial(ran),
+        answer: countArrangements(string, string.charAt(ran)),
       };
     }
   } else if (category === 'Sequences') {
