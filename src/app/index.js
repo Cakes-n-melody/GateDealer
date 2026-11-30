@@ -62,7 +62,14 @@ export default function Home() {
       const history = await updateHeatmapHistory();
 
       if (Proofgate.consumeInterceptionFlag()) {
-        setActivePuzzle(generateMathToll(dailySession.scrollTollTier));
+        if (dailySession.lockedPuzzle) {
+          setActivePuzzle(dailySession.lockedPuzzle);
+        } else {
+          const puzzle = generateMathToll(dailySession.scrollTollTier || 1);
+          dailySession.lockedPuzzle = puzzle;
+          setActivePuzzle(puzzle);
+          saveDailySession(dailySession);
+        }
       }
 
       syncPassExpiryToNative(dailySession.scrollPassExpiry || 0);
@@ -92,11 +99,10 @@ export default function Home() {
               const puzzle = generateMathToll(
                 latestSession.scrollTollTier || 1,
               );
-              const updateSession = { ...session };
-              updateSession.lockedPuzzle = puzzle;
-              setSession(updateSession);
+              latestSession.lockedPuzzle = puzzle;
+              setSession(latestSession);
               setActivePuzzle(puzzle);
-              saveDailySession(updateSession);
+              saveDailySession(latestSession);
             }
           }
         }
