@@ -78,6 +78,7 @@ export default function Home() {
         const updateSession = { ...dailySession };
         updateSession.skippedSchool = true;
         setSession(updateSession);
+        saveDailySession(updateSession);
       } else {
         setSession(dailySession);
       }
