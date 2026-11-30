@@ -62,7 +62,7 @@ export default function Home() {
       const history = await updateHeatmapHistory();
 
       if (Proofgate.consumeInterceptionFlag()) {
-        setActivePuzzle(generateMathToll(currentTier));
+        setActivePuzzle(generateMathToll(session.scrollTollTier));
       }
 
       syncPassExpiryToNative(dailySession.scrollPassExpiry || 0);
@@ -86,9 +86,20 @@ export default function Home() {
         if (nextAppState === 'active') {
           if (Proofgate.consumeInterceptionFlag()) {
             const latestSession = await getDailySession();
-            setActivePuzzle(
-              generateMathToll(latestSession.scrollTollTier || 1),
-            );
+            if (latestSession.lockedPuzzle === null) {
+              setActivePuzzle(
+                generateMathToll(latestSession.scrollTollTier || 1),
+              );
+            } else {
+              const puzzle = generateMathToll(
+                latestSession.scrollTollTier || 1,
+              );
+              const updateSession = { ...session };
+              updateSession.lockedPuzzle = puzzle;
+              setSession(updateSession);
+              setActivePuzzle(puzzle);
+              saveDailySession(updateSession);
+            }
           }
         }
       },
@@ -134,7 +145,7 @@ export default function Home() {
       const updatedSession = { ...session };
       updatedSession.scrollTollTier += 1;
       updatedSession.tollsPaid += 1;
-      updateSession.lockedPuzzle = null;
+      updatedSession.lockedPuzzle = null;
       updatedSession.scrollPassExpiry = Date.now() + 15 * 60 * 1000;
       syncPassExpiryToNative(updatedSession.scrollPassExpiry);
       setSession(updatedSession);
@@ -153,7 +164,7 @@ export default function Home() {
   async function handleRejectCard() {
     if (session.lockedPuzzle === null) {
       const puzzle = generateMathToll(session.scrollTollTier);
-      updateSession = { ...session };
+      const updateSession = { ...session };
       updateSession.lockedPuzzle = puzzle;
       setSession(updateSession);
       saveDailySession(updateSession);
