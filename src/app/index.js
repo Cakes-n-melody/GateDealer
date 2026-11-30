@@ -62,7 +62,7 @@ export default function Home() {
       const history = await updateHeatmapHistory();
 
       if (Proofgate.consumeInterceptionFlag()) {
-        setActivePuzzle(generateMathToll(session.scrollTollTier));
+        setActivePuzzle(generateMathToll(dailySession.scrollTollTier));
       }
 
       syncPassExpiryToNative(dailySession.scrollPassExpiry || 0);
@@ -87,9 +87,7 @@ export default function Home() {
           if (Proofgate.consumeInterceptionFlag()) {
             const latestSession = await getDailySession();
             if (latestSession.lockedPuzzle === null) {
-              setActivePuzzle(
-                generateMathToll(latestSession.scrollTollTier || 1),
-              );
+              setActivePuzzle(latestSession.lockedPuzzle);
             } else {
               const puzzle = generateMathToll(
                 latestSession.scrollTollTier || 1,
