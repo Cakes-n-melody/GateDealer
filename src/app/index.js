@@ -167,7 +167,7 @@ export default function Home() {
   }
 
   async function handleRejectCard() {
-    if (session.lockedPuzzle === null) {
+    if (session.lockedPuzzle) {
       setActivePuzzle(session.lockedPuzzle);
     } else {
       const puzzle = generateMathToll(session.scrollTollTier);
