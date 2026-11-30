@@ -41,6 +41,7 @@ export default function Home() {
     cardsCompleted: 0,
     tollsPaid: 0,
     scrollPassExpiry: 0,
+    lockedPuzzle: null,
   });
   const [currentCard, setCurrentCard] = useState(null);
   const [activePuzzle, setActivePuzzle] = useState(null);
@@ -133,6 +134,7 @@ export default function Home() {
       const updatedSession = { ...session };
       updatedSession.scrollTollTier += 1;
       updatedSession.tollsPaid += 1;
+      updateSession.lockedPuzzle = null;
       updatedSession.scrollPassExpiry = Date.now() + 15 * 60 * 1000;
       syncPassExpiryToNative(updatedSession.scrollPassExpiry);
       setSession(updatedSession);
@@ -149,8 +151,16 @@ export default function Home() {
   }
 
   async function handleRejectCard() {
-    const puzzle = generateMathToll(session.scrollTollTier);
-    setActivePuzzle(puzzle);
+    if (session.lockedPuzzle === null) {
+      const puzzle = generateMathToll(session.scrollTollTier);
+      updateSession = { ...session };
+      updateSession.lockedPuzzle = puzzle;
+      setSession(updateSession);
+      saveDailySession(updateSession);
+      setActivePuzzle(puzzle);
+    } else {
+      setActivePuzzle(session.lockedPuzzle);
+    }
   }
 
   async function handleCompleteCard() {

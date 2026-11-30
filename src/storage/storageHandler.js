@@ -26,6 +26,7 @@ export async function getDailySession() {
     tollsPaid: 0,
     skippedSchool: false,
     scrollPassExpiry: 0,
+    lockedPuzzle: null,
   };
 }
 
