@@ -93,7 +93,7 @@ export default function Home() {
         if (nextAppState === 'active') {
           if (Proofgate.consumeInterceptionFlag()) {
             const latestSession = await getDailySession();
-            if (latestSession.lockedPuzzle === null) {
+            if (latestSession.lockedPuzzle) {
               setActivePuzzle(latestSession.lockedPuzzle);
             } else {
               const puzzle = generateMathToll(
