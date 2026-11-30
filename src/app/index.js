@@ -167,14 +167,14 @@ export default function Home() {
 
   async function handleRejectCard() {
     if (session.lockedPuzzle === null) {
+      setActivePuzzle(session.lockedPuzzle);
+    } else {
       const puzzle = generateMathToll(session.scrollTollTier);
       const updateSession = { ...session };
       updateSession.lockedPuzzle = puzzle;
       setSession(updateSession);
       saveDailySession(updateSession);
       setActivePuzzle(puzzle);
-    } else {
-      setActivePuzzle(session.lockedPuzzle);
     }
   }
 
