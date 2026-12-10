@@ -19,9 +19,13 @@ export let blocks = [
   },
 ];
 
-export function getGapStatus(currentMinutes, blocks, skippedSchoolToday) {
-  for (const block of blocks) {
-    if (block.canSkip === true && skippedSchoolToday) {
+export function getGapStatus(currentMinutes, blocks, skippedBlockToday = []) {
+  const sortedBlocks = [...blocks].sort(
+    (a, b) => a.startMinutes - b.startMinutes,
+  );
+
+  for (const block of sortedBlocks) {
+    if (block.canSkip === true && skippedBlockToday.includes(block.name)) {
       continue;
     } else {
       if (currentMinutes < block.startMinutes) {
@@ -29,12 +33,14 @@ export function getGapStatus(currentMinutes, blocks, skippedSchoolToday) {
           status: 'FREE',
           minutesLeft: block.startMinutes - currentMinutes,
           nextEvent: block.name,
+          canSkip: block.canSkip,
         };
       } else if (currentMinutes < block.endMinutes) {
         return {
           status: 'OCCUPIED',
           minutesLeft: block.endMinutes - currentMinutes,
           currentEvent: block.name,
+          canSkip: block.canSkip,
         };
       }
     }
@@ -43,6 +49,7 @@ export function getGapStatus(currentMinutes, blocks, skippedSchoolToday) {
     status: 'FREE',
     minutesLeft: 1440 - currentMinutes,
     nextEvent: 'BEDTIME',
+    canSkip: false,
   };
 }
 
@@ -72,7 +79,7 @@ export function dealActivityCard(minutesLeft, userEnergy, activities) {
 
   for (const activity of filtered) {
     roll -= activity.weight;
-    if (roll <= 0) {
+    if (roll < 0) {
       return activity;
     }
   }

@@ -1,10 +1,10 @@
-import { requireNativeModule } from 'expo';
+import { requireOptionalNativeModule } from 'expo';
+import { useRouter } from 'expo-router';
 import { useEffect, useState } from 'react';
 import {
   Alert,
   AppState,
   Modal,
-  StyleSheet,
   Text,
   TextInput,
   TouchableOpacity,
@@ -20,12 +20,15 @@ import {
   getGapStatus,
 } from '../engines/scheduleEngine';
 import {
+  getBlocks,
+  getCards,
   getDailySession,
   saveDailySession,
   updateHeatmapHistory,
 } from '../storage/storageHandler';
+import { styles } from './styles.js';
 
-const Proofgate = requireNativeModule('Proofgate');
+const Proofgate = requireOptionalNativeModule('Proofgate');
 
 function syncPassExpiryToNative(expiryMs) {
   Proofgate.setPassExpiry(expiryMs);
@@ -36,7 +39,7 @@ export default function Home() {
 
   const [session, setSession] = useState({
     date: todayStr,
-    skippedSchool: false,
+    skippedBlocks: [],
     scrollTollTier: 1,
     cardsCompleted: 0,
     tollsPaid: 0,
@@ -48,18 +51,31 @@ export default function Home() {
   const [userAnswer, setUserAnswer] = useState('');
   const [heatmapHistory, setHeatmapHistory] = useState({});
   const [passSecondsLeft, setPassSecondsLeft] = useState('');
+  const [cards, setCards] = useState([...activities]);
+  const [currentBlocks, setCurrentBlocks] = useState([...blocks]);
+  const [currentMinutes, setCurrentMinutes] = useState(getCurrentMinutes());
   const [appState, setAppState] = useState(AppState.currentState);
 
   const gapStatus = getGapStatus(
-    getCurrentMinutes(),
-    blocks,
-    session.skippedSchool,
+    currentMinutes,
+    currentBlocks,
+    session.skippedBlocks || [],
   );
+
+  const router = useRouter();
 
   useEffect(() => {
     async function load() {
       const dailySession = await getDailySession();
       const history = await updateHeatmapHistory();
+
+      const allCards = await getCards();
+      const savedList = Object.values(allCards || {});
+      setCards(savedList.length > 0 ? savedList : [...activities]);
+
+      const allBlocks = await getBlocks();
+      const savedBlocks = Object.values(allBlocks || {});
+      setCurrentBlocks(savedBlocks.length > 0 ? savedBlocks : [...blocks]);
 
       if (Proofgate.consumeInterceptionFlag()) {
         if (dailySession.lockedPuzzle) {
@@ -76,7 +92,7 @@ export default function Home() {
 
       if (new Date().toDateString().startsWith('Sun')) {
         const updateSession = { ...dailySession };
-        updateSession.skippedSchool = true;
+        updateSession.skippedBlock = true;
         setSession(updateSession);
         saveDailySession(updateSession);
       } else {
@@ -132,12 +148,27 @@ export default function Home() {
     return () => clearInterval(timer);
   }, [session.scrollPassExpiry]);
 
+  useEffect(() => {
+    const tick = () => {
+      setCurrentMinutes(getCurrentMinutes());
+    };
+
+    const interval = setInterval(tick, 15000);
+
+    const appStateSub = AppState.addEventListener('change', (nextState) => {
+      if (nextState === 'active') {
+        tick();
+      }
+    });
+
+    return () => {
+      clearInterval(interval);
+      appStateSub.remove();
+    };
+  }, []);
+
   function handleSelectEnergy(energyLevel) {
-    let dealtCard = dealActivityCard(
-      gapStatus.minutesLeft,
-      energyLevel,
-      activities,
-    );
+    let dealtCard = dealActivityCard(gapStatus.minutesLeft, energyLevel, cards);
 
     setCurrentCard(dealtCard);
   }
@@ -174,6 +205,7 @@ export default function Home() {
       const updateSession = { ...session };
       updateSession.lockedPuzzle = puzzle;
       setSession(updateSession);
+      setCurrentCard(null);
       saveDailySession(updateSession);
       setActivePuzzle(puzzle);
     }
@@ -189,9 +221,19 @@ export default function Home() {
     setCurrentCard(null);
   }
 
-  async function toggleSkipSchool() {
-    const updatedSession = { ...session };
-    updatedSession.skippedSchool = !updatedSession.skippedSchool;
+  async function toggleSkipBlock() {
+    const targetBlock = gapStatus.currentEvent || gapStatus.nextEvent;
+    if (!gapStatus.canSkip || !targetBlock || targetBlock === 'BEDTIME') {
+      Alert.alert('No skippable block right now.');
+      return;
+    }
+
+    const currentSkipped = session.skippedBlocks || [];
+    const updatedSkipped = currentSkipped.includes(targetBlock)
+      ? currentSkipped.filter((name) => name !== targetBlock)
+      : [...currentSkipped, targetBlock];
+
+    const updatedSession = { ...session, skippedBlocks: updatedSkipped };
     setSession(updatedSession);
     await saveDailySession(updatedSession);
   }
@@ -223,9 +265,14 @@ export default function Home() {
           {gapStatus.minutesLeft} mins left (
           {gapStatus.nextEvent || gapStatus.currentEvent})
         </Text>
-        <TouchableOpacity style={styles.skipBtn} onPress={toggleSkipSchool}>
+        <TouchableOpacity style={styles.skipBtn} onPress={toggleSkipBlock}>
           <Text style={styles.skipBtnText}>
-            Skipped School Today: {session.skippedSchool ? 'YES' : 'NO'}
+            Skipped {gapStatus.currentEvent || gapStatus.nextEvent} Today:{' '}
+            {session.skippedBlocks?.includes(
+              gapStatus.currentEvent || gapStatus.nextEvent,
+            )
+              ? 'YES'
+              : 'NO'}
           </Text>
         </TouchableOpacity>
       </View>
@@ -269,6 +316,26 @@ export default function Home() {
           </TouchableOpacity>
         </View>
       )}
+
+      <View style={styles.row}>
+        <TouchableOpacity
+          style={[styles.skipBtn, { width: '49%' }]}
+          onPress={() => {
+            router.push('/handleBlocks');
+          }}
+        >
+          <Text style={styles.btnText}>Time Blocks</Text>
+        </TouchableOpacity>
+
+        <TouchableOpacity
+          style={[styles.skipBtn, { width: '49%' }]}
+          onPress={() => {
+            router.push('/handleCards');
+          }}
+        >
+          <Text style={styles.btnText}>Activity Cards</Text>
+        </TouchableOpacity>
+      </View>
 
       <HeatMap history={heatmapHistory || {}} />
 
@@ -315,116 +382,3 @@ export default function Home() {
     </View>
   );
 }
-
-const styles = StyleSheet.create({
-  container: {
-    flex: 1,
-    backgroundColor: '#121212',
-    padding: 20,
-    justifyContent: 'center',
-  },
-  banner: {
-    backgroundColor: '#1E1E1E',
-    padding: 16,
-    borderRadius: 12,
-    marginBottom: 16,
-  },
-  statusLabel: { color: '#4CAF50', fontSize: 14, fontWeight: 'bold' },
-  minutesText: {
-    color: '#FFFFFF',
-    fontSize: 22,
-    fontWeight: 'bold',
-    marginVertical: 6,
-  },
-  skipBtn: {
-    backgroundColor: '#2C2C2C',
-    padding: 10,
-    borderRadius: 8,
-    marginTop: 8,
-    alignItems: 'center',
-  },
-  skipBtnText: { color: '#CCCCCC', fontSize: 14 },
-  scoreText: {
-    color: '#AAAAAA',
-    textAlign: 'center',
-    marginBottom: 20,
-    fontSize: 14,
-  },
-  sectionTitle: {
-    color: '#FFFFFF',
-    fontSize: 16,
-    marginBottom: 10,
-    fontWeight: '600',
-  },
-  row: {
-    flexDirection: 'row',
-    justifyContent: 'space-between',
-    marginBottom: 24,
-  },
-  energyBtn: {
-    flex: 1,
-    backgroundColor: '#2A2A2A',
-    padding: 14,
-    marginHorizontal: 4,
-    borderRadius: 10,
-    alignItems: 'center',
-  },
-  energyBtnText: { color: '#FFFFFF', fontWeight: 'bold' },
-  card: { backgroundColor: '#1E293B', padding: 20, borderRadius: 14 },
-  cardTitle: {
-    color: '#FFFFFF',
-    fontSize: 20,
-    fontWeight: 'bold',
-    marginBottom: 6,
-  },
-  cardMeta: { color: '#94A3B8', fontSize: 14, marginBottom: 16 },
-  completeBtn: {
-    backgroundColor: '#16A34A',
-    padding: 14,
-    borderRadius: 10,
-    alignItems: 'center',
-    marginBottom: 10,
-  },
-  rejectBtn: {
-    backgroundColor: '#DC2626',
-    padding: 14,
-    borderRadius: 10,
-    alignItems: 'center',
-  },
-  btnText: { color: '#FFFFFF', fontWeight: 'bold', fontSize: 15 },
-  modalOverlay: {
-    flex: 1,
-    backgroundColor: 'rgba(0,0,0,0.85)',
-    justifyContent: 'center',
-    padding: 20,
-  },
-  modalBox: { backgroundColor: '#1E1E1E', padding: 24, borderRadius: 16 },
-  modalCategory: {
-    color: '#F59E0B',
-    fontWeight: 'bold',
-    fontSize: 14,
-    marginBottom: 8,
-  },
-  modalQuestion: {
-    color: '#FFFFFF',
-    fontSize: 18,
-    marginBottom: 16,
-    lineHeight: 26,
-  },
-  input: {
-    backgroundColor: '#2C2C2C',
-    color: '#FFFFFF',
-    padding: 14,
-    borderRadius: 10,
-    fontSize: 18,
-    marginBottom: 16,
-  },
-  submitBtn: {
-    backgroundColor: '#2563EB',
-    padding: 14,
-    borderRadius: 10,
-    alignItems: 'center',
-    marginBottom: 10,
-  },
-  cancelBtn: { padding: 10, alignItems: 'center' },
-});
