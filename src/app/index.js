@@ -229,7 +229,7 @@ export default function Home() {
     }
 
     const currentSkipped = session.skippedBlocks || [];
-    const updatedSkipped = currentSkipped.includes(targetBlock)
+    let updatedSkipped = currentSkipped.includes(targetBlock)
       ? currentSkipped.filter((name) => name !== targetBlock)
       : [...currentSkipped, targetBlock];
 
