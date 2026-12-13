@@ -233,6 +233,15 @@ export default function Home() {
       ? currentSkipped.filter((name) => name !== targetBlock)
       : [...currentSkipped, targetBlock];
 
+    if (
+      new Date().toLocaleString().startsWith('Sun') &&
+      currentBlocks.find((b) => b.name.toLowerCase() === 'school')?.canSkip
+    ) {
+      updatedSkipped = currentSkipped.includes('SCHOOL' || 'school' || 'School')
+        ? currentSkipped.filter((name) => name.toLowerCase() !== 'school')
+        : [...currentSkipped, 'SCHOOL'];
+    }
+
     const updatedSession = { ...session, skippedBlocks: updatedSkipped };
     setSession(updatedSession);
     await saveDailySession(updatedSession);
