@@ -54,7 +54,6 @@ export default function Home() {
   const [cards, setCards] = useState([...activities]);
   const [currentBlocks, setCurrentBlocks] = useState([...blocks]);
   const [currentMinutes, setCurrentMinutes] = useState(getCurrentMinutes());
-  const [appState, setAppState] = useState(AppState.currentState);
 
   const gapStatus = getGapStatus(
     currentMinutes,
