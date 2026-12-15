@@ -235,9 +235,12 @@ export default function Home() {
 
     if (
       new Date().toLocaleString().startsWith('Sun') &&
-      currentBlocks.find((b) => b.name.toLowerCase() === 'school')?.canSkip
+      currentBlocks.find((b) => b.name && b.name.toLowerCase() === 'school')
+        ?.canSkip
     ) {
-      updatedSkipped = currentSkipped.includes('SCHOOL' || 'school' || 'School')
+      updatedSkipped = currentSkipped.some(
+        (name) => name.toLowerCase() === 'school',
+      )
         ? currentSkipped.filter((name) => name.toLowerCase() !== 'school')
         : [...currentSkipped, 'SCHOOL'];
     }
