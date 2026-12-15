@@ -135,4 +135,20 @@ export const styles = StyleSheet.create({
     marginBottom: 10,
   },
   cancelBtn: { padding: 10, alignItems: 'center' },
+  dayBtn: {
+    flex: 1,
+    backgroundColor: '#2A2A2A',
+    padding: 14,
+    marginHorizontal: 4,
+    borderRadius: 10,
+    alignItems: 'center',
+  },
+  dayBtnSelected: {
+    flex: 1,
+    backgroundColor: '#2a2a2a8b',
+    padding: 14,
+    marginHorizontal: 4,
+    borderRadius: 10,
+    alignItems: 'center',
+  },
 });

@@ -22,6 +22,7 @@ export default function HandleBlocks() {
     name: '',
     startMinutes: 0,
     endMinutes: 0,
+    daysOfTheWeek: [],
     canSkip: false,
   });
 
@@ -35,6 +36,7 @@ export default function HandleBlocks() {
         name: block.name,
         startMinutes: block.startMinutes,
         endMinutes: block.endMinutes,
+        daysOfTheWeek: block.daysOfTheWeek,
         canSkip: block.canSkip,
       }));
 
@@ -86,6 +88,34 @@ export default function HandleBlocks() {
                 {block.endMinutes !== undefined
                   ? `End Time: ${block.endMinutes} mins`
                   : 'No end time added.'}
+              </Text>
+
+              <Text style={styles.entryText}>
+                {block.daysOfTheWeek !== undefined &&
+                block.daysOfTheWeek.length > 0
+                  ? `Days of the Week: ${block.daysOfTheWeek
+                      .map((d) => {
+                        switch (d) {
+                          case 0:
+                            return 'Sun';
+                          case 1:
+                            return 'Mon';
+                          case 2:
+                            return 'Tue';
+                          case 3:
+                            return 'Wed';
+                          case 4:
+                            return 'Thu';
+                          case 5:
+                            return 'Fri';
+                          case 6:
+                            return 'Sat';
+                          default:
+                            return '';
+                        }
+                      })
+                      .join(', ')}`
+                  : 'No days of the week added.'}
               </Text>
 
               <Text style={styles.entryText}>
@@ -157,13 +187,45 @@ export default function HandleBlocks() {
               }
             />
 
+            <Text style={styles.modalQuestion}>Days of the Week?</Text>
+
+            <View style={styles.row}>
+              {['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'].map(
+                (day, index) => (
+                  <TouchableOpacity
+                    key={day}
+                    style={[
+                      styles.dayBtn,
+                      block.daysOfTheWeek.includes(index) &&
+                        styles.dayBtnSelected,
+                    ]}
+                    onPress={() =>
+                      setBlock({
+                        ...block,
+                        daysOfTheWeek: block.daysOfTheWeek.includes(index)
+                          ? block.daysOfTheWeek.filter((d) => d !== index)
+                          : [...block.daysOfTheWeek, index],
+                      })
+                    }
+                  >
+                    <Text style={styles.dayBtnText}>{day}</Text>
+                  </TouchableOpacity>
+                ),
+              )}
+            </View>
+
             <Text style={styles.modalQuestion}>Can I skip this block?</Text>
 
             <View style={styles.row}>
               {['YES', 'NO'].map((level) => (
                 <TouchableOpacity
                   key={level}
-                  style={styles.energyBtn}
+                  style={[
+                    styles.energyBtn,
+                    ((level === 'YES' && block.canSkip) ||
+                      (level === 'NO' && !block.canSkip)) &&
+                      styles.energyBtnSelected,
+                  ]}
                   onPress={() =>
                     setBlock({ ...block, canSkip: level === 'YES' })
                   }
@@ -181,6 +243,7 @@ export default function HandleBlocks() {
                   name: '',
                   startMinutes: 0,
                   endMinutes: 0,
+                  daysOfTheWeek: [],
                   canSkip: false,
                 });
                 setCurrentBlocks((prev) => [...prev, block]);
@@ -197,6 +260,7 @@ export default function HandleBlocks() {
                   name: '',
                   startMinutes: 0,
                   endMinutes: 0,
+                  daysOfTheWeek: [],
                   canSkip: false,
                 });
                 setAddBlock(false);
