@@ -12,10 +12,22 @@ export let blocks = [
     canSkip: true,
   },
   {
-    name: 'COACHING',
+    name: 'COACHING (Weekdays)',
     startMinutes: 960,
-    endMinutes: 1320,
-    daysOfTheWeek: [0, 1, 2, 3, 4, 5, 6],
+    endMinutes:
+      new Date().toDateString().startsWith('Mon') ||
+      new Date().toDateString().startsWith('Wed') ||
+      new Date().toDateString().startsWith('Fri')
+        ? 1320
+        : 1080,
+    daysOfTheWeek: [1, 2, 3, 4, 5, 6],
+    canSkip: false,
+  },
+  {
+    name: 'COACHING (Sunday)',
+    startMinutes: 420,
+    endMinutes: 720,
+    daysOfTheWeek: [0],
     canSkip: false,
   },
 ];
@@ -25,7 +37,12 @@ export function getGapStatus(currentMinutes, blocks, skippedBlockToday = []) {
     (a, b) => a.startMinutes - b.startMinutes,
   );
 
-  for (const block of sortedBlocks) {
+  const day = new Date().getDay();
+  const filteredBlocks = sortedBlocks.filter((block) =>
+    block.daysOfTheWeek.includes(day),
+  );
+
+  for (const block of filteredBlocks) {
     if (block.canSkip === true && skippedBlockToday.includes(block.name)) {
       continue;
     } else {
