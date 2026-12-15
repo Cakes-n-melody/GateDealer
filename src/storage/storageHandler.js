@@ -29,7 +29,7 @@ export async function getBlocks() {
 export async function deleteBlock(title) {
   try {
     const blocks = await getBlocks();
-    const updated = blocks.filter((b) => b.name !== name);
+    const updated = blocks.filter((b) => b.name !== title);
     await saveBlocks(updated);
   } catch (error) {
     console.error('Error deleting block:', error);
