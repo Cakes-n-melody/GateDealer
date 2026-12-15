@@ -75,7 +75,27 @@ export default function Home() {
 
       const allBlocks = await getBlocks();
       const savedBlocks = Object.values(allBlocks || {});
-      setCurrentBlocks(savedBlocks.length > 0 ? savedBlocks : [...blocks]);
+      const baseBlocks = savedBlocks.length > 0 ? savedBlocks : [...blocks];
+      const updateBlocks = baseBlocks.map((b) => {
+        if (b.name && b.name.toLowerCase() === 'coaching') {
+          return {
+            ...b,
+            startMinutes: new Date().toDateString().startsWith('Sun')
+              ? 480
+              : 960,
+            endMinutes: new Date().toDateString().startsWith('Sun')
+              ? 600
+              : new Date().toDateString().startsWith('Mon') ||
+                  new Date().toDateString().startsWith('Wed') ||
+                  new Date().toDateString().startsWith('Fri')
+                ? 1320
+                : 1080,
+          };
+        } else {
+          return b;
+        }
+      });
+      setCurrentBlocks(updateBlocks);
 
       if (Proofgate.consumeInterceptionFlag()) {
         if (dailySession.lockedPuzzle) {
@@ -90,9 +110,14 @@ export default function Home() {
 
       syncPassExpiryToNative(dailySession.scrollPassExpiry || 0);
 
-      if (new Date().toDateString().startsWith('Sun')) {
-        const updateSession = { ...dailySession };
-        updateSession.skippedBlock = true;
+      if (new Date().getDay() === 0) {
+        const existingSkipped = dailySession.skippedBlocks || [];
+        const updateSession = {
+          ...dailySession,
+          skippedBlocks: existingSkipped.includes('SCHOOL')
+            ? existingSkipped
+            : [...existingSkipped, 'SCHOOL'],
+        };
         setSession(updateSession);
         saveDailySession(updateSession);
       } else {
@@ -232,18 +257,6 @@ export default function Home() {
     let updatedSkipped = currentSkipped.includes(targetBlock)
       ? currentSkipped.filter((name) => name !== targetBlock)
       : [...currentSkipped, targetBlock];
-
-    if (
-      new Date().toLocaleString().startsWith('Sun') &&
-      currentBlocks.find((b) => b.name && b.name.toLowerCase() === 'school')
-        ?.canSkip
-    ) {
-      updatedSkipped = currentSkipped.some(
-        (name) => name.toLowerCase() === 'school',
-      )
-        ? currentSkipped.filter((name) => name.toLowerCase() !== 'school')
-        : [...currentSkipped, 'SCHOOL'];
-    }
 
     const updatedSession = { ...session, skippedBlocks: updatedSkipped };
     setSession(updatedSession);
