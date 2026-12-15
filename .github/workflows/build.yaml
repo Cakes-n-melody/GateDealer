@@ -20,10 +20,16 @@ jobs:
           distribution: 'temurin'
           java-version: '17'
 
+      - name: 🔍 Resolve matching EAS CLI version
+        id: eas-version
+        run: |
+          PLUGIN_VERSION=$(npm view eas-cli-local-build-plugin version)
+          echo "version=$PLUGIN_VERSION" >> $GITHUB_OUTPUT
+
       - name: 🚀 Setup EAS
         uses: expo/expo-github-action@v8
         with:
-          eas-version: latest
+          eas-version: ${{ steps.eas-version.outputs.version }}
           token: ${{ secrets.EXPO_TOKEN }}
 
       - name: 📦 Install Dependencies
@@ -42,7 +48,10 @@ jobs:
             fs.writeFileSync("app.json", JSON.stringify(appJson, null, 2));
 
             const easJson = {
-              cli: { version: ">= 12.0.0" },
+              cli: {
+                version: ">= 12.0.0",
+                appVersionSource: "remote"
+              },
               build: {
                 preview: {
                   android: { buildType: "apk" }

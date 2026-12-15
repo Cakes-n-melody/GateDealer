@@ -22,7 +22,7 @@ export default function HandleBlocks() {
     name: '',
     startMinutes: 0,
     endMinutes: 0,
-    daysOfTheWeek: [],
+    daysOfTheWeek: [0, 1, 2, 3, 4, 5, 6],
     canSkip: false,
   });
 
@@ -238,15 +238,19 @@ export default function HandleBlocks() {
             <TouchableOpacity
               style={styles.submitBtn}
               onPress={async () => {
-                await saveBlocks([...currentBlocks, block]);
+                const newBlock = {
+                  ...block,
+                  daysOfTheWeek: block.daysOfTheWeek.sort((a, b) => a - b),
+                };
+                await saveBlocks([...currentBlocks, newBlock]);
                 setBlock({
                   name: '',
                   startMinutes: 0,
                   endMinutes: 0,
-                  daysOfTheWeek: [],
+                  daysOfTheWeek: [0, 1, 2, 3, 4, 5, 6],
                   canSkip: false,
                 });
-                setCurrentBlocks((prev) => [...prev, block]);
+                setCurrentBlocks((prev) => [...prev, newBlock]);
                 setAddBlock(false);
               }}
             >
@@ -260,7 +264,7 @@ export default function HandleBlocks() {
                   name: '',
                   startMinutes: 0,
                   endMinutes: 0,
-                  daysOfTheWeek: [],
+                  daysOfTheWeek: [0, 1, 2, 3, 4, 5, 6],
                   canSkip: false,
                 });
                 setAddBlock(false);
